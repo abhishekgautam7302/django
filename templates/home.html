@@ -1,0 +1,48 @@
+<html>
+<head>
+    <title>Face Attendance</title>
+</head>
+<body style="text-align:center; font-family:Arial;">
+<h1>Face Attendance System (Django)</h1>
+
+<video id="video" width="640" height="480" autoplay></video>
+<p id="message"></p>
+
+<script>
+const video = document.getElementById('video');
+const message = document.getElementById('message');
+
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+    video.srcObject = stream;
+    startAuto();
+})
+.catch(err => message.innerText = err);
+
+async function startAuto() {
+    while (true) {
+        await new Promise(r => setTimeout(r, 500));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+
+        const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg'));
+
+        const formData = new FormData();
+        formData.append('file', blob, 'capture.jpg');
+
+        const res = await fetch('/mark_attendance/', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await res.json();
+        message.innerText = data.message;
+    }
+}
+</script>
+
+</body>
+</html>
